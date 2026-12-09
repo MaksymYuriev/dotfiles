@@ -52,6 +52,7 @@ ctrl-alt-shift-space = 'layout floating tiling'
 ctrl-alt-shift-f = 'fullscreen'
 
 ctrl-alt-shift-backtick = 'exec-and-forget ~/.local/bin/cheat'
+ctrl-alt-shift-sectionSign = 'exec-and-forget ~/.local/bin/cheat' # § on ISO built-in keyboards
 ctrl-alt-shift-r = 'mode resize'
 ctrl-alt-shift-semicolon = 'mode service'
 

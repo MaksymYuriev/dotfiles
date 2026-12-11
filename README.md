@@ -18,6 +18,7 @@ Hotkey cheat sheet: [`docs/cheatsheet.html`](docs/cheatsheet.html) (open it loca
 - [What changes on your system](#what-changes-on-your-system)
 - [Setting up a new Mac](#setting-up-a-new-mac)
 - [Keyboard: one scheme for any keyboard](#keyboard-one-scheme-for-any-keyboard)
+- [Claude Code setup](#claude-code-setup)
 - [How to make it yours](#how-to-make-it-yours)
 - [Day-to-day usage](#day-to-day-usage)
 - [Rolling back](#rolling-back)
@@ -225,6 +226,28 @@ Recommended (diagrams in `keyboards/voyager/README.md`, code in `keyboards/voyag
 
 ---
 
+## Claude Code setup
+
+`dot_claude/` deploys to `~/.claude/`. The idea: the agent writes the code, but it doesn't decide when the code is done. Checks run outside the model, and anything that touches shared or production state stays with me.
+
+| Piece | What it does |
+|---|---|
+| [`CLAUDE.md`](dot_claude/CLAUDE.md) | Global instructions: scope, evidence, what the agent may do on its own and what it must hand to me. Most rules come from corrections in real sessions |
+| [`rules/code.md`](dot_claude/rules/code.md) | Coding rules, path-scoped: loaded only when the agent reads code files |
+| [`hooks/verify/`](dot_claude/hooks/verify) | Turn-boundary gate. `collect.sh` records every JS/TS file the agent edits; on Stop, `verify-stop.sh` runs ESLint `--fix`, Prettier, the package's typecheck (one Turborepo run per repo when it defines the task), focused tests and a comment budget on added lines. A failure blocks the turn and hands the errors back to the agent. `test.sh` proves every check passes on clean input and fails on broken input |
+| [`skills/verify`](dot_claude/skills/verify/SKILL.md) | Checklist for proving a change works at runtime: the artifact that ships, in the environment that reproduces the issue, not just a green build |
+| [`skills/independent-review`](dot_claude/skills/independent-review) | Review of a finished change by fresh reviewers. A script, not the authoring agent, decides what gets fixed: only confirmed correctness findings on lines the change added. Everything else comes to me as a list. The pipeline counts as working only while its seeded-bug eval passes ([`DESIGN.md`](dot_claude/skills/independent-review/DESIGN.md)) |
+| [`skills/ops-script`](dot_claude/skills/ops-script/SKILL.md) | Pattern for scripts that change shared data (CMS migrations, database patches, feature flags): plan, then apply; dry run by default, real writes only with `--apply` |
+| [`skills/review-mr`](dot_claude/skills/review-mr/SKILL.md), [`skills/ship-mr`](dot_claude/skills/ship-mr/SKILL.md) | Paste-ready review comments on a colleague's PR; opening my own PR with pre-flight checks |
+| [`skills/retro`](dot_claude/skills/retro/SKILL.md) | End-of-session retrospective into my notes vault |
+| [`settings.json`](dot_claude/settings.json) | Hook wiring and deny rules: no reading `.env`, keys or `~/.ssh`; no force-push, `reset --hard`, `rm -rf` or `sudo` |
+| [`agent`](dot_local/bin/executable_agent) | Starts Claude in its own tmux window, optionally in a new git worktree. [`tmux-flag.sh`](dot_claude/hooks/executable_tmux-flag.sh) marks windows that wait for input |
+| [`dotfiles-guard`](dot_local/bin/executable_dotfiles-guard) | Pre-commit and pre-push check for this repo: keeps private content out and blocks pushes to any other remote |
+
+To turn the verify gate off for one project, set `CLAUDE_VERIFY=0` in that project's settings `env`. New skills start from [`skill-template.md`](dot_claude/skill-template.md).
+
+---
+
 ## How to make it yours
 
 The easiest path: **fork**, edit your copy, and use your username instead of `MaksymYuriev` in the setup commands.
@@ -294,8 +317,10 @@ dot_aerospace.toml          # ~/.aerospace.toml
 dot_config/ghostty/         # ~/.config/ghostty/
 dot_config/karabiner/       # ~/.config/karabiner/
 dot_config/nvim/            # ~/.config/nvim/ (LazyVim)
+dot_claude/                 # ~/.claude/ (Claude Code: instructions, rules, hooks, skills)
 dot_gitconfig.tmpl          # ~/.gitconfig (commit signing via 1Password)
 dot_zprofile, dot_zshrc     # zsh
+dot_local/bin/              # ~/.local/bin/ (agent, dotfiles-guard, vault-sync, tmux helpers)
 private_dot_ssh/config      # SSH via 1Password agent
 keyboards/voyager/          # Voyager layout: plan, QMK source, firmware
 vscode/extensions.txt       # VS Code extensions
